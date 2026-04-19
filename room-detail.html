@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Ruangan — Roomora</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .pub-nav { position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 2rem;gap:1.5rem; }
+    .pub-nav .nav-brand { display:flex;align-items:center;gap:.5rem;font-size:1.125rem;font-weight:700;color:var(--primary); }
+    .pub-nav .nav-right { display:flex;gap:.75rem;margin-left:auto; }
+    .detail-page { padding: calc(var(--nav-h) + 2rem) 2rem 4rem; max-width: 900px; margin: 0 auto; }
+    .room-hero-img {
+      width: 100%; height: 280px; object-fit: cover; border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, var(--primary-light), #e0e7ff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 5rem; margin-bottom: 2rem;
+    }
+    .room-hero-img img { width:100%;height:100%;object-fit:cover;border-radius:var(--radius-xl); }
+    .room-header { display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem; }
+    .facilities-grid { display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem; }
+  </style>
+</head>
+<body>
+  <nav class="pub-nav">
+    <a class="nav-brand" href="./index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roomora
+    </a>
+    <div class="nav-right" id="nav-right">
+      <a href="./login.html" class="btn btn-outline btn-sm">Masuk</a>
+      <a href="./register.html" class="btn btn-primary btn-sm">Daftar</a>
+    </div>
+  </nav>
+
+  <div class="detail-page" id="detail-page">
+    <div class="roomora-loading"><div class="roomora-spinner"></div><p>Memuat detail ruangan...</p></div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    const roomId = getParam("id");
+    let isLoggedIn = false;
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        isLoggedIn = true;
+        const profile = await AuthService.getUserProfile(user.uid);
+        const dest = profile?.role === "admin" ? "./admin-dashboard.html" : "./dashboard.html";
+        document.getElementById("nav-right").innerHTML = `<a href="${dest}" class="btn btn-outline btn-sm">Dashboard</a>`;
+        // Re-render tombol booking setelah login status diketahui
+        updateBookingBtn(user, roomId);
+      }
+    });
+
+    function updateBookingBtn(user, roomId) {
+      const btn = document.getElementById("booking-btn-container");
+      if (!btn) return;
+      if (!user.emailVerified) {
+        btn.innerHTML = `<a href="./verify-email.html" class="btn btn-warning btn-lg btn-block">Verifikasi Email untuk Booking</a>`;
+      } else {
+        btn.innerHTML = `<a href="./create-booking.html?roomId=${roomId}" class="btn btn-primary btn-lg btn-block">Pesan Ruangan Ini</a>`;
+      }
+    }
+
+    async function loadRoom() {
+      if (!roomId) { window.location.href = "./rooms.html"; return; }
+      const page = document.getElementById("detail-page");
+      try {
+        const room = await RoomsService.getById(roomId);
+        if (!room) { page.innerHTML = `<div class="roomora-empty"><p>Ruangan tidak ditemukan.</p></div>`; return; }
+        document.title = `${room.name} — Roomora`;
+
+        const facilityEmojis = { projector:"📽️", whiteboard:"📝", wifi:"📶", ac:"❄️", tv:"📺", microphone:"🎤", camera:"📷" };
+        const facHtml = room.facilities
+          ? Object.entries(room.facilities).filter(([,v])=>v).map(([k]) =>
+              `<span class="facility-tag">${facilityEmojis[k] || "✔"} ${k}</span>`).join("")
+          : "";
+
+        const isAvailable = room.status === "available";
+        page.innerHTML = `
+          <a class="back-link" href="./rooms.html">← Kembali ke Daftar Ruangan</a>
+
+          <div class="room-hero-img">
+            ${room.imageUrl ? `<img src="${room.imageUrl}" alt="${room.name}">` : "🏢"}
+          </div>
+
+          <div class="room-header">
+            <div>
+              <h1 class="page-title" style="margin-bottom:.375rem;">${room.name}</h1>
+              <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+                ${statusBadge(room.status)}
+                ${room.code ? `<span class="text-muted text-sm">🏷️ ${room.code}</span>` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="gap:1.5rem;margin-bottom:2rem;">
+            <div class="col-half">
+              <div class="card">
+                <div class="card-title" style="margin-bottom:1rem;">Informasi Ruangan</div>
+                <div class="detail-grid">
+                  <div class="detail-item"><label>Lokasi</label><p>${room.location || "-"}</p></div>
+                  <div class="detail-item"><label>Kapasitas</label><p>${room.capacity} orang</p></div>
+                </div>
+                ${room.description ? `<div style="margin-top:1rem;"><label class="form-label" style="font-size:.78rem;">Deskripsi</label><p style="color:var(--gray-700);font-size:.9rem;line-height:1.65;">${room.description}</p></div>` : ""}
+                ${facHtml ? `<div style="margin-top:1rem;"><label class="form-label" style="font-size:.78rem;">Fasilitas</label><div class="facilities-grid">${facHtml}</div></div>` : ""}
+              </div>
+            </div>
+            <div class="col-half">
+              <div class="card">
+                <div class="card-title" style="margin-bottom:1rem;">Booking Ruangan</div>
+                ${isAvailable ? `
+                  <p class="text-muted text-sm" style="margin-bottom:1.25rem;">Ruangan ini tersedia untuk dipesan. Pastikan email kamu sudah terverifikasi.</p>
+                  <div id="booking-btn-container">
+                    <a href="./login.html" class="btn btn-primary btn-lg btn-block">Login untuk Booking</a>
+                  </div>
+                ` : `
+                  <div class="roomora-empty" style="padding:1.5rem;">
+                    <p>Ruangan ini tidak tersedia untuk saat ini.</p>
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>`;
+
+        // Update tombol jika sudah login
+        auth.onAuthStateChanged((user) => {
+          if (user && isAvailable) updateBookingBtn(user, roomId);
+        });
+
+      } catch (e) {
+        page.innerHTML = `<div class="roomora-empty"><p>Gagal memuat detail ruangan.</p></div>`;
+      }
+    }
+    loadRoom();
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roomora — Daftar Ruangan</title>
+  <meta name="description" content="Temukan ruangan meeting dan coworking space yang tersedia dan pesan secara real-time.">
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .pub-nav { position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 2rem;gap:1.5rem; }
+    .pub-nav .nav-brand { display:flex;align-items:center;gap:.5rem;font-size:1.125rem;font-weight:700;color:var(--primary); }
+    .pub-nav .nav-links { display:flex;gap:.25rem;flex:1; }
+    .pub-nav .nav-links a { padding:.4rem .875rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:500;color:var(--gray-600);transition:all .2s; }
+    .pub-nav .nav-links a:hover,.pub-nav .nav-links a.active { background:var(--primary-light);color:var(--primary); }
+    .pub-nav .nav-right { display:flex;gap:.75rem;margin-left:auto; }
+    .rooms-page { padding: calc(var(--nav-h) + 2.5rem) 2rem 4rem; max-width: 1200px; margin: 0 auto; }
+    .rooms-filters {
+      display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;
+      background: white; border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 1.25rem; margin-bottom: 2rem; box-shadow: var(--shadow-sm);
+    }
+    .rooms-filters .search-bar { flex: 1; min-width: 200px; }
+    .capacity-badge {
+      display: inline-flex; align-items: center; gap: .25rem;
+      padding: .2rem .625rem; border-radius: 100px;
+      background: #EDE9FE; color: #4C1D95;
+      font-size: .75rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <nav class="pub-nav">
+    <a class="nav-brand" href="./index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roomora
+    </a>
+    <div class="nav-links">
+      <a href="./rooms.html" class="active">Ruangan</a>
+    </div>
+    <div class="nav-right" id="nav-right">
+      <a href="./login.html" class="btn btn-outline btn-sm">Masuk</a>
+      <a href="./register.html" class="btn btn-primary btn-sm">Daftar</a>
+    </div>
+  </nav>
+
+  <div class="rooms-page">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Daftar Ruangan</h1>
+        <p>Temukan ruangan yang sesuai kebutuhan tim kamu</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="rooms-filters">
+      <div class="search-bar">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input class="form-control" type="text" id="search-input" placeholder="Cari nama atau lokasi ruangan...">
+      </div>
+      <select class="form-control" id="status-filter" style="width:auto;">
+        <option value="">Semua Status</option>
+        <option value="available">Tersedia</option>
+        <option value="maintenance">Maintenance</option>
+      </select>
+      <select class="form-control" id="capacity-filter" style="width:auto;">
+        <option value="">Semua Kapasitas</option>
+        <option value="1-5">1–5 orang</option>
+        <option value="6-10">6–10 orang</option>
+        <option value="11-20">11–20 orang</option>
+        <option value="21+">21+ orang</option>
+      </select>
+    </div>
+
+    <!-- Grid -->
+    <div class="rooms-grid" id="rooms-grid">
+      <!-- Loaded by JS -->
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    let allRooms = [];
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        const profile = await AuthService.getUserProfile(user.uid);
+        const dest = profile?.role === "admin" ? "./admin-dashboard.html" : "./dashboard.html";
+        document.getElementById("nav-right").innerHTML = `
+          <a href="${dest}" class="btn btn-outline btn-sm">Dashboard</a>`;
+      }
+    });
+
+    async function loadRooms() {
+      showLoading("rooms-grid", "Memuat ruangan...");
+      try {
+        allRooms = await RoomsService.getAll();
+        renderRooms(allRooms);
+      } catch (e) {
+        document.getElementById("rooms-grid").innerHTML = `<p class="text-muted">Gagal memuat ruangan.</p>`;
+      }
+    }
+
+    function renderRooms(rooms) {
+      const grid = document.getElementById("rooms-grid");
+      if (!rooms.length) { showEmpty("rooms-grid", "Tidak ada ruangan yang cocok."); return; }
+
+      const facilities = (r) => {
+        if (!r.facilities) return "";
+        return Object.entries(r.facilities)
+          .filter(([, v]) => v)
+          .map(([k]) => `<span class="facility-tag">${k}</span>`)
+          .join(" ");
+      };
+
+      grid.innerHTML = rooms.map(r => `
+        <a href="./room-detail.html?id=${r.id}" class="room-card" style="text-decoration:none;display:block;">
+          <div class="room-card-img">
+            ${r.imageUrl
+              ? `<img src="${r.imageUrl}" alt="${r.name}" style="width:100%;height:100%;object-fit:cover;">`
+              : `<span style="font-size:3rem;">🏢</span>`}
+          </div>
+          <div class="room-card-body">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.375rem;">
+              <div class="room-card-name">${r.name}</div>
+              ${statusBadge(r.status)}
+            </div>
+            <div class="room-card-meta">
+              <span>📍 ${r.location || "-"}</span>
+              <span>👥 ${r.capacity} orang</span>
+              ${r.code ? `<span>🏷️ ${r.code}</span>` : ""}
+            </div>
+            <div style="margin-top:.625rem;display:flex;flex-wrap:wrap;gap:.375rem;">${facilities(r)}</div>
+          </div>
+        </a>`).join("");
+    }
+
+    function applyFilters() {
+      const search   = document.getElementById("search-input").value.toLowerCase();
+      const status   = document.getElementById("status-filter").value;
+      const capacity = document.getElementById("capacity-filter").value;
+
+      let filtered = allRooms.filter(r => {
+        const matchSearch = !search || r.name?.toLowerCase().includes(search) || r.location?.toLowerCase().includes(search);
+        const matchStatus = !status || r.status === status;
+        let matchCap = true;
+        if (capacity) {
+          const c = r.capacity || 0;
+          if (capacity === "1-5")  matchCap = c >= 1 && c <= 5;
+          if (capacity === "6-10") matchCap = c >= 6 && c <= 10;
+          if (capacity === "11-20") matchCap = c >= 11 && c <= 20;
+          if (capacity === "21+")  matchCap = c >= 21;
+        }
+        return matchSearch && matchStatus && matchCap;
+      });
+      renderRooms(filtered);
+    }
+
+    document.getElementById("search-input").addEventListener("input", applyFilters);
+    document.getElementById("status-filter").addEventListener("change", applyFilters);
+    document.getElementById("capacity-filter").addEventListener("change", applyFilters);
+
+    loadRooms();
+  </script>
+</body>
+</html>

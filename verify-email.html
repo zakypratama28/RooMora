@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roomora — Verifikasi Email</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .verify-icon { font-size: 3.5rem; margin-bottom: 1rem; display: block; text-align: center; }
+    .verify-actions { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.75rem; }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card" style="text-align:center;">
+      <div class="auth-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        Roomora
+      </div>
+      <span class="verify-icon">📧</span>
+      <h1 class="auth-title">Cek Email Kamu</h1>
+      <p class="auth-sub" id="verify-sub">Kami telah mengirim link verifikasi ke email kamu. Klik link tersebut untuk mengaktifkan akun.</p>
+
+      <div class="verify-actions">
+        <button class="btn btn-primary btn-block" id="check-btn">Saya Sudah Verifikasi</button>
+        <button class="btn btn-outline btn-block" id="resend-btn">Kirim Ulang Email</button>
+        <a class="text-muted text-sm" href="./login.html">Kembali ke Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    let currentUser = null;
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) { window.location.href = "./login.html"; return; }
+      currentUser = user;
+      document.getElementById("verify-sub").textContent =
+        `Link verifikasi dikirim ke ${user.email}. Klik link di email lalu tekan tombol di bawah.`;
+    });
+
+    document.getElementById("check-btn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      await currentUser.reload();
+      if (currentUser.emailVerified) {
+        await AuthService.updateProfile(currentUser.uid, { isEmailVerified: true });
+        showToast("Email terverifikasi! Mengalihkan...", "success");
+        setTimeout(() => window.location.href = "./dashboard.html", 1000);
+      } else {
+        showToast("Email belum diverifikasi. Cek kotak masuk atau folder spam.", "warning");
+      }
+    });
+
+    document.getElementById("resend-btn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const btn = document.getElementById("resend-btn");
+      btn.disabled = true; btn.textContent = "Mengirim...";
+      try {
+        await currentUser.sendEmailVerification();
+        showToast("Email verifikasi dikirim ulang.", "success");
+        let countdown = 30;
+        const timer = setInterval(() => {
+          btn.textContent = `Kirim Ulang (${countdown}s)`;
+          countdown--;
+          if (countdown < 0) { clearInterval(timer); btn.disabled = false; btn.textContent = "Kirim Ulang Email"; }
+        }, 1000);
+      } catch (err) {
+        showToast("Gagal kirim email. Coba lagi.", "error");
+        btn.disabled = false; btn.textContent = "Kirim Ulang Email";
+      }
+    });
+  </script>
+</body>
+</html>

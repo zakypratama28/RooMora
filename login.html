@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roomora — Login</title>
+  <meta name="description" content="Login ke akun Roomora untuk memesan ruangan meeting dan coworking space.">
+  <link rel="stylesheet" href="./css/roomora.css">
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        Roomora
+      </div>
+      <h1 class="auth-title">Selamat Datang Kembali</h1>
+      <p class="auth-sub">Masuk ke akun Roomora kamu</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" type="email" id="email" placeholder="nama@email.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">
+            Password
+            <a href="./forgot-password.html" style="float:right;font-weight:400;color:var(--primary);font-size:.8rem;">Lupa password?</a>
+          </label>
+          <input class="form-control" type="password" id="password" placeholder="Masukkan password" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" id="login-btn" type="submit">Masuk</button>
+      </form>
+
+      <a class="auth-link" href="./register.html">Belum punya akun? <strong>Daftar sekarang</strong></a>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    // Redirect jika sudah login
+    AuthService.redirectIfLoggedIn();
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors("login-form");
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const btn      = document.getElementById("login-btn");
+
+      btn.disabled = true;
+      btn.textContent = "Memproses...";
+      try {
+        const user = await AuthService.login(email, password);
+        const profile = await AuthService.getUserProfile(user.uid);
+
+        // Update isEmailVerified di DB
+        if (user.emailVerified && profile && !profile.isEmailVerified) {
+          await AuthService.updateProfile(user.uid, { isEmailVerified: true });
+        }
+
+        if (!user.emailVerified) {
+          showToast("Verifikasi email kamu terlebih dahulu.", "warning");
+          window.location.href = "./verify-email.html";
+          return;
+        }
+
+        showToast("Berhasil login!", "success");
+        setTimeout(() => {
+          if (profile && profile.role === "admin") {
+            window.location.href = "./admin-dashboard.html";
+          } else {
+            window.location.href = "./dashboard.html";
+          }
+        }, 800);
+      } catch (err) {
+        const msg = err.code === "auth/user-not-found" || err.code === "auth/wrong-password"
+          ? "Email atau password salah."
+          : err.code === "auth/too-many-requests"
+          ? "Terlalu banyak percobaan. Coba lagi nanti."
+          : err.message;
+        showToast(msg, "error");
+        btn.disabled = false;
+        btn.textContent = "Masuk";
+      }
+    });
+  </script>
+</body>
+</html>

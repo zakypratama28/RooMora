@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="page-title">Tambah Ruangan — Roomora Admin</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .facility-checkboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .75rem; }
+    .facility-check { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+    .facility-check input { cursor: pointer; accent-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Menu</div>
+      <a href="./admin-dashboard.html">📊 Dashboard</a>
+      <a href="./admin-rooms.html" class="active">🏢 Ruangan</a>
+      <a href="./admin-bookings.html">📋 Booking</a>
+      <a href="./admin-users.html">👥 Users</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div><div class="user-name" id="sidebar-name">Admin</div><div class="user-role" style="color:var(--secondary);">Administrator</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <a class="back-link" href="./admin-rooms.html">← Kembali ke Daftar Ruangan</a>
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1 id="form-title">Tambah Ruangan</h1>
+        <p id="form-subtitle">Isi detail ruangan baru</p>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:700px;">
+      <form id="room-form">
+        <div class="row" style="gap:1.25rem;">
+          <div class="col-half">
+            <div class="form-group">
+              <label class="form-label" for="name">Nama Ruangan *</label>
+              <input class="form-control" type="text" id="name" placeholder="Contoh: Meeting Room A" required>
+            </div>
+          </div>
+          <div class="col-half">
+            <div class="form-group">
+              <label class="form-label" for="code">Kode Ruangan</label>
+              <input class="form-control" type="text" id="code" placeholder="Contoh: MR-A">
+            </div>
+          </div>
+          <div class="col-half">
+            <div class="form-group">
+              <label class="form-label" for="location">Lokasi *</label>
+              <input class="form-control" type="text" id="location" placeholder="Contoh: Lantai 2" required>
+            </div>
+          </div>
+          <div class="col-half">
+            <div class="form-group">
+              <label class="form-label" for="capacity">Kapasitas (orang) *</label>
+              <input class="form-control" type="number" id="capacity" min="1" placeholder="10" required>
+            </div>
+          </div>
+          <div class="col-full">
+            <div class="form-group">
+              <label class="form-label" for="description">Deskripsi</label>
+              <textarea class="form-control" id="description" placeholder="Deskripsi singkat ruangan..."></textarea>
+            </div>
+          </div>
+          <div class="col-full">
+            <div class="form-group">
+              <label class="form-label" for="imageUrl">URL Gambar</label>
+              <input class="form-control" type="url" id="imageUrl" placeholder="https://example.com/room.jpg">
+              <span class="form-hint">Opsional. Masukkan link URL gambar ruangan.</span>
+            </div>
+          </div>
+          <div class="col-full">
+            <div class="form-group">
+              <label class="form-label">Fasilitas</label>
+              <div class="facility-checkboxes">
+                <label class="facility-check"><input type="checkbox" id="fac-projector"> Projector</label>
+                <label class="facility-check"><input type="checkbox" id="fac-whiteboard"> Whiteboard</label>
+                <label class="facility-check"><input type="checkbox" id="fac-wifi"> Wi-Fi</label>
+                <label class="facility-check"><input type="checkbox" id="fac-ac"> AC</label>
+                <label class="facility-check"><input type="checkbox" id="fac-tv"> TV / Layar</label>
+                <label class="facility-check"><input type="checkbox" id="fac-microphone"> Mikrofon</label>
+                <label class="facility-check"><input type="checkbox" id="fac-camera"> Kamera</label>
+              </div>
+            </div>
+          </div>
+          <div class="col-half">
+            <div class="form-group">
+              <label class="form-label" for="status">Status *</label>
+              <select class="form-control" id="status">
+                <option value="available">Available</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+          <button class="btn btn-primary btn-lg" id="submit-btn" type="submit">Simpan Ruangan</button>
+          <a href="./admin-rooms.html" class="btn btn-outline btn-lg">Batal</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    const roomId = getParam("id");
+    const isEdit = !!roomId;
+    let adminUser = null;
+
+    if (isEdit) {
+      document.getElementById("page-title").textContent = "Edit Ruangan — Roomora Admin";
+      document.getElementById("form-title").textContent = "Edit Ruangan";
+      document.getElementById("form-subtitle").textContent = "Ubah informasi ruangan";
+      document.getElementById("submit-btn").textContent = "Simpan Perubahan";
+    }
+
+    AuthService.requireAdmin(async (user, profile) => {
+      adminUser = user;
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+
+      if (isEdit) {
+        const room = await RoomsService.getById(roomId);
+        if (!room) { showToast("Ruangan tidak ditemukan.", "error"); window.location.href = "./admin-rooms.html"; return; }
+        document.getElementById("name").value        = room.name || "";
+        document.getElementById("code").value        = room.code || "";
+        document.getElementById("location").value    = room.location || "";
+        document.getElementById("capacity").value    = room.capacity || "";
+        document.getElementById("description").value = room.description || "";
+        document.getElementById("imageUrl").value    = room.imageUrl || "";
+        document.getElementById("status").value      = room.status || "available";
+        if (room.facilities) {
+          ["projector","whiteboard","wifi","ac","tv","microphone","camera"].forEach(f => {
+            const el = document.getElementById(`fac-${f}`);
+            if (el) el.checked = !!room.facilities[f];
+          });
+        }
+      }
+    });
+
+    document.getElementById("room-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors("room-form");
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+
+      const data = {
+        name:        document.getElementById("name").value.trim(),
+        code:        document.getElementById("code").value.trim(),
+        location:    document.getElementById("location").value.trim(),
+        capacity:    parseInt(document.getElementById("capacity").value),
+        description: document.getElementById("description").value.trim(),
+        imageUrl:    document.getElementById("imageUrl").value.trim(),
+        status:      document.getElementById("status").value,
+        facilities: {
+          projector:  document.getElementById("fac-projector").checked,
+          whiteboard: document.getElementById("fac-whiteboard").checked,
+          wifi:       document.getElementById("fac-wifi").checked,
+          ac:         document.getElementById("fac-ac").checked,
+          tv:         document.getElementById("fac-tv").checked,
+          microphone: document.getElementById("fac-microphone").checked,
+          camera:     document.getElementById("fac-camera").checked,
+        },
+        createdBy: adminUser?.uid || ""
+      };
+
+      try {
+        if (isEdit) {
+          await RoomsService.update(roomId, data);
+          showToast("Ruangan berhasil diperbarui!", "success");
+        } else {
+          await RoomsService.create(data);
+          showToast("Ruangan berhasil ditambahkan!", "success");
+        }
+        setTimeout(() => window.location.href = "./admin-rooms.html", 1000);
+      } catch (err) {
+        showToast(err.message, "error");
+        btn.disabled = false; btn.textContent = isEdit ? "Simpan Perubahan" : "Simpan Ruangan";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>

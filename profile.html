@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil — Roomora</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .profile-avatar-section { display:flex;align-items:center;gap:1.25rem;margin-bottom:2rem; }
+    .profile-avatar-big {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: var(--primary); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 800; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html">🏠 Dashboard</a>
+      <a href="./rooms.html">🏢 Cari Ruangan</a>
+      <a href="./my-bookings.html">📋 Booking Saya</a>
+      <a href="./profile.html" class="active">👤 Profil</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">U</div>
+        <div><div class="user-name" id="sidebar-name">Loading...</div><div class="user-role">User</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content" style="max-width:640px;">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Profil Saya</h1>
+        <p>Kelola informasi akun kamu</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-avatar-section">
+        <div class="profile-avatar-big" id="profile-avatar">U</div>
+        <div>
+          <div style="font-size:1.125rem;font-weight:700;" id="profile-name">-</div>
+          <div class="text-muted text-sm" id="profile-email">-</div>
+          <div style="margin-top:.375rem;" id="profile-verified"></div>
+        </div>
+      </div>
+
+      <form id="profile-form">
+        <div class="form-group">
+          <label class="form-label" for="fullName">Nama Lengkap</label>
+          <input class="form-control" type="text" id="fullName" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">No. Telepon <span style="font-weight:400;color:var(--text-muted)">(opsional)</span></label>
+          <input class="form-control" type="tel" id="phone" placeholder="08xxxxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="company">Perusahaan / Organisasi <span style="font-weight:400;color:var(--text-muted)">(opsional)</span></label>
+          <input class="form-control" type="text" id="company">
+        </div>
+        <button class="btn btn-primary" id="save-btn" type="submit">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    AuthService.requireAuth(async (user, profile) => {
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+
+      const name = profile?.fullName || user.email;
+      document.getElementById("profile-avatar").textContent = name[0].toUpperCase();
+      document.getElementById("profile-name").textContent = name;
+      document.getElementById("profile-email").textContent = user.email;
+      document.getElementById("profile-verified").innerHTML = user.emailVerified
+        ? `<span style="color:var(--success);font-size:.8rem;">✓ Email terverifikasi</span>`
+        : `<a href="./verify-email.html" style="color:var(--warning);font-size:.8rem;">⚠ Email belum terverifikasi</a>`;
+
+      document.getElementById("fullName").value = profile?.fullName || "";
+      document.getElementById("phone").value = profile?.phone || "";
+      document.getElementById("company").value = profile?.company || "";
+
+      document.getElementById("profile-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("save-btn");
+        btn.disabled = true; btn.textContent = "Menyimpan...";
+        try {
+          await AuthService.updateProfile(user.uid, {
+            fullName: document.getElementById("fullName").value.trim(),
+            phone: document.getElementById("phone").value.trim(),
+            company: document.getElementById("company").value.trim(),
+          });
+          showToast("Profil berhasil diperbarui!", "success");
+          const updatedName = document.getElementById("fullName").value.trim();
+          document.getElementById("profile-name").textContent = updatedName;
+          document.getElementById("profile-avatar").textContent = updatedName[0]?.toUpperCase() || "U";
+          document.getElementById("sidebar-name").textContent = updatedName;
+          document.getElementById("sidebar-avatar").textContent = updatedName[0]?.toUpperCase() || "U";
+        } catch { showToast("Gagal menyimpan profil.", "error"); }
+        btn.disabled = false; btn.textContent = "Simpan Perubahan";
+      });
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>

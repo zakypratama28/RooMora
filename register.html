@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roomora — Daftar Akun</title>
+  <meta name="description" content="Buat akun Roomora untuk mulai memesan ruangan meeting dan coworking space.">
+  <link rel="stylesheet" href="./css/roomora.css">
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        Roomora
+      </div>
+      <h1 class="auth-title">Buat Akun Baru</h1>
+      <p class="auth-sub">Mulai pesan ruangan dengan mudah</p>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label class="form-label" for="fullName">Nama Lengkap</label>
+          <input class="form-control" type="text" id="fullName" placeholder="Nama lengkap kamu" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" type="email" id="email" placeholder="nama@email.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="company">Perusahaan / Organisasi <span style="font-weight:400;color:var(--text-muted)">(opsional)</span></label>
+          <input class="form-control" type="text" id="company" placeholder="Nama perusahaan atau organisasi">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" placeholder="Minimal 6 karakter" required autocomplete="new-password">
+          <span class="form-hint">Minimal 6 karakter</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmPassword">Konfirmasi Password</label>
+          <input class="form-control" type="password" id="confirmPassword" placeholder="Ulangi password" required>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" id="register-btn" type="submit">Buat Akun</button>
+      </form>
+
+      <a class="auth-link" href="./login.html">Sudah punya akun? <strong>Masuk</strong></a>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    AuthService.redirectIfLoggedIn();
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors("register-form");
+
+      const fullName       = document.getElementById("fullName").value.trim();
+      const email          = document.getElementById("email").value.trim();
+      const company        = document.getElementById("company").value.trim();
+      const password       = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const btn            = document.getElementById("register-btn");
+
+      // Validasi
+      let hasError = false;
+      if (!fullName) { setError("fullName", "Nama lengkap wajib diisi."); hasError = true; }
+      if (password.length < 6) { setError("password", "Password minimal 6 karakter."); hasError = true; }
+      if (password !== confirmPassword) { setError("confirmPassword", "Password tidak cocok."); hasError = true; }
+      if (hasError) return;
+
+      btn.disabled = true; btn.textContent = "Memproses...";
+      try {
+        const user = await AuthService.register(fullName, email, password);
+        // Simpan company jika ada
+        if (company) await AuthService.updateProfile(user.uid, { company });
+        showToast("Akun berhasil dibuat! Cek email untuk verifikasi.", "success");
+        setTimeout(() => window.location.href = "./verify-email.html", 1200);
+      } catch (err) {
+        const msg = err.code === "auth/email-already-in-use"
+          ? "Email sudah terdaftar. Coba login."
+          : err.message;
+        showToast(msg, "error");
+        btn.disabled = false; btn.textContent = "Buat Akun";
+      }
+    });
+  </script>
+</body>
+</html>

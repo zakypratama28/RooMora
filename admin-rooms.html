@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Ruangan — Roomora Admin</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Menu</div>
+      <a href="./admin-dashboard.html">📊 Dashboard</a>
+      <a href="./admin-rooms.html" class="active">🏢 Ruangan</a>
+      <a href="./admin-bookings.html">📋 Booking</a>
+      <a href="./admin-users.html">👥 Users</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div><div class="user-name" id="sidebar-name">Admin</div><div class="user-role" style="color:var(--secondary);">Administrator</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Manajemen Ruangan</h1>
+        <p>Kelola semua ruangan yang tersedia</p>
+      </div>
+      <a href="./admin-room-form.html" class="btn btn-primary">+ Tambah Ruangan</a>
+    </div>
+
+    <div class="filter-row">
+      <div class="search-bar" style="flex:1;max-width:360px;">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input class="form-control" type="text" id="search-input" placeholder="Cari nama ruangan...">
+      </div>
+      <select class="form-control" id="status-filter" style="width:auto;">
+        <option value="">Semua Status</option>
+        <option value="available">Available</option>
+        <option value="maintenance">Maintenance</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="card" style="padding:0;">
+      <div class="table-wrapper">
+        <table class="roomora-table">
+          <thead><tr><th>Nama Ruangan</th><th>Kode</th><th>Lokasi</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="rooms-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    let allRooms = [];
+
+    AuthService.requireAdmin(async (user, profile) => {
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+      allRooms = await RoomsService.getAll();
+      renderRooms(allRooms);
+    });
+
+    function renderRooms(rooms) {
+      const tbody = document.getElementById("rooms-tbody");
+      if (!rooms.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Tidak ada ruangan ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rooms.map(r => `
+        <tr>
+          <td><strong>${r.name}</strong><br><span class="text-xs text-muted">${r.description?.substring(0, 60) || ""}${r.description?.length > 60 ? "..." : ""}</span></td>
+          <td>${r.code || "-"}</td>
+          <td>${r.location || "-"}</td>
+          <td>${r.capacity} orang</td>
+          <td>${statusBadge(r.status)}</td>
+          <td>
+            <div class="table-actions">
+              <a href="./admin-room-form.html?id=${r.id}" class="btn btn-outline btn-sm">Edit</a>
+              <button class="btn btn-danger btn-sm" onclick="deleteRoom('${r.id}', '${r.name.replace(/'/g, "\\'")}')">Hapus</button>
+            </div>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function deleteRoom(id, name) {
+      confirmModal(`Hapus ruangan "<strong>${name}</strong>"? Tindakan ini tidak bisa dibatalkan.`, async () => {
+        try {
+          await RoomsService.remove(id);
+          showToast("Ruangan berhasil dihapus.", "success");
+          allRooms = await RoomsService.getAll();
+          renderRooms(allRooms);
+        } catch (err) { showToast(err.message, "error"); }
+      }, "Ya, Hapus");
+    }
+
+    document.getElementById("search-input").addEventListener("input", applyFilters);
+    document.getElementById("status-filter").addEventListener("change", applyFilters);
+
+    function applyFilters() {
+      const search = document.getElementById("search-input").value.toLowerCase();
+      const status = document.getElementById("status-filter").value;
+      renderRooms(allRooms.filter(r =>
+        (!search || r.name?.toLowerCase().includes(search)) &&
+        (!status || r.status === status)
+      ));
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>

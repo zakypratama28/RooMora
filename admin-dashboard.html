@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Roomora</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Menu</div>
+      <a href="./admin-dashboard.html" class="active">📊 Dashboard</a>
+      <a href="./admin-rooms.html">🏢 Ruangan</a>
+      <a href="./admin-bookings.html">📋 Booking</a>
+      <a href="./admin-users.html">👥 Users</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div><div class="user-name" id="sidebar-name">Admin</div><div class="user-role" style="color:var(--secondary);">Administrator</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Admin Dashboard</h1>
+        <p>Ringkasan keseluruhan sistem Roomora</p>
+      </div>
+      <a href="./admin-room-form.html" class="btn btn-primary">+ Tambah Ruangan</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon primary">🏢</div><div class="stat-info"><div class="stat-number" id="stat-rooms">-</div><div class="stat-label">Total Ruangan</div></div></div>
+      <div class="stat-card"><div class="stat-icon warning">⏳</div><div class="stat-info"><div class="stat-number" id="stat-pending">-</div><div class="stat-label">Booking Pending</div></div></div>
+      <div class="stat-card"><div class="stat-icon success">✅</div><div class="stat-info"><div class="stat-number" id="stat-approved">-</div><div class="stat-label">Booking Aktif</div></div></div>
+      <div class="stat-card"><div class="stat-icon danger">👥</div><div class="stat-info"><div class="stat-number" id="stat-users">-</div><div class="stat-label">Total User</div></div></div>
+    </div>
+
+    <!-- Pending Bookings -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⏳ Booking Menunggu Approval</div>
+        <a href="./admin-bookings.html" class="btn btn-outline btn-sm">Lihat Semua</a>
+      </div>
+      <div class="table-wrapper">
+        <table class="roomora-table">
+          <thead><tr><th>User</th><th>Ruangan</th><th>Tanggal</th><th>Waktu</th><th>Peserta</th><th>Aksi</th></tr></thead>
+          <tbody id="pending-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    AuthService.requireAdmin(async (user, profile) => {
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+
+      const [rooms, bookings, users] = await Promise.all([
+        RoomsService.getAll(), BookingsService.getAll(), UsersService.getAll()
+      ]);
+
+      document.getElementById("stat-rooms").textContent   = rooms.length;
+      document.getElementById("stat-pending").textContent = bookings.filter(b => b.status === "pending").length;
+      document.getElementById("stat-approved").textContent = bookings.filter(b => b.status === "approved").length;
+      document.getElementById("stat-users").textContent   = users.length;
+
+      const pending = bookings.filter(b => b.status === "pending").sort((a,b) => a.createdAt - b.createdAt);
+      const tbody = document.getElementById("pending-tbody");
+      if (!pending.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Tidak ada booking yang menunggu approval.</td></tr>`;
+      } else {
+        tbody.innerHTML = pending.slice(0, 10).map(b => `
+          <tr>
+            <td>${b.userName}</td>
+            <td><strong>${b.roomName}</strong></td>
+            <td>${formatDate(b.bookingDate)}</td>
+            <td>${b.startTime} – ${b.endTime}</td>
+            <td>${b.participantCount} orang</td>
+            <td>
+              <div class="table-actions">
+                <button class="btn btn-success btn-sm" onclick="quickApprove('${b.id}')">Approve</button>
+                <a href="./admin-booking-detail.html?id=${b.id}" class="btn btn-outline btn-sm">Detail</a>
+              </div>
+            </td>
+          </tr>`).join("");
+      }
+
+      window._adminUser = user;
+      window._adminProfile = profile;
+    });
+
+    async function quickApprove(id) {
+      try {
+        await BookingsService.updateStatus(id, "approved", "", window._adminProfile?.fullName || "Admin");
+        showToast("Booking berhasil di-approve!", "success");
+        location.reload();
+      } catch (err) { showToast(err.message, "error"); }
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>

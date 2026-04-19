@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Booking — Roomora Admin</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .action-bar { display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Menu</div>
+      <a href="./admin-dashboard.html">📊 Dashboard</a>
+      <a href="./admin-rooms.html">🏢 Ruangan</a>
+      <a href="./admin-bookings.html" class="active">📋 Booking</a>
+      <a href="./admin-users.html">👥 Users</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div><div class="user-name" id="sidebar-name">Admin</div><div class="user-role" style="color:var(--secondary);">Administrator</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <a class="back-link" href="./admin-bookings.html">← Kembali ke Daftar Booking</a>
+    <div id="detail-content">
+      <div class="roomora-loading"><div class="roomora-spinner"></div><p>Memuat detail booking...</p></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    const bookingId = getParam("id");
+    let adminProfile = null;
+
+    AuthService.requireAdmin(async (user, profile) => {
+      adminProfile = profile;
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+      if (!bookingId) { window.location.href = "./admin-bookings.html"; return; }
+      await loadDetail();
+    });
+
+    async function loadDetail() {
+      const booking = await BookingsService.getById(bookingId);
+      if (!booking) {
+        document.getElementById("detail-content").innerHTML = `<div class="roomora-empty"><p>Booking tidak ditemukan.</p></div>`;
+        return;
+      }
+      document.title = `Booking ${booking.roomName} — Roomora Admin`;
+
+      const isPending  = booking.status === "pending";
+      const isApproved = booking.status === "approved";
+      const canAct     = isPending || isApproved;
+
+      document.getElementById("detail-content").innerHTML = `
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>${booking.roomName}</h1>
+            <div style="margin-top:.375rem;">${statusBadge(booking.status)}</div>
+          </div>
+        </div>
+
+        <div class="row" style="gap:1.5rem;margin-bottom:1.5rem;">
+          <div class="col-half">
+            <div class="card">
+              <div class="card-title" style="margin-bottom:1.25rem;">Detail Booking</div>
+              <div class="detail-grid">
+                <div class="detail-item"><label>User</label><p>${booking.userName}</p></div>
+                <div class="detail-item"><label>Ruangan</label><p>${booking.roomName}</p></div>
+                <div class="detail-item"><label>Tanggal</label><p>${formatDate(booking.bookingDate)}</p></div>
+                <div class="detail-item"><label>Jam Mulai</label><p>${booking.startTime}</p></div>
+                <div class="detail-item"><label>Jam Selesai</label><p>${booking.endTime}</p></div>
+                <div class="detail-item"><label>Jumlah Peserta</label><p>${booking.participantCount} orang</p></div>
+                <div class="detail-item"><label>Keperluan</label><p>${booking.purpose || "-"}</p></div>
+                <div class="detail-item"><label>Dibuat</label><p>${formatTimestamp(booking.createdAt)}</p></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-half">
+            <div class="card">
+              <div class="card-title" style="margin-bottom:1.25rem;">Tindakan Admin</div>
+              ${canAct ? `
+                <div class="form-group">
+                  <label class="form-label" for="admin-note">Catatan Admin (opsional)</label>
+                  <textarea class="form-control" id="admin-note" placeholder="Catatan untuk user..." rows="3">${booking.adminNote || ""}</textarea>
+                </div>
+                <div class="action-bar">
+                  ${isPending ? `<button class="btn btn-success" onclick="doAction('approved')">✅ Approve</button>` : ""}
+                  ${isPending ? `<button class="btn btn-danger" onclick="doAction('rejected')">❌ Reject</button>` : ""}
+                  ${isApproved ? `<button class="btn btn-primary" onclick="doAction('completed')">🏆 Complete</button>` : ""}
+                  ${isApproved ? `<button class="btn btn-warning" onclick="doAction('cancelled')">🚫 Cancel</button>` : ""}
+                </div>
+              ` : `
+                <div class="detail-grid">
+                  <div class="detail-item"><label>Status Final</label><p>${statusBadge(booking.status)}</p></div>
+                  ${booking.approvedBy ? `<div class="detail-item"><label>Diproses oleh</label><p>${booking.approvedBy}</p></div>` : ""}
+                  ${booking.approvedAt ? `<div class="detail-item"><label>Waktu Proses</label><p>${formatTimestamp(booking.approvedAt)}</p></div>` : ""}
+                </div>
+                ${booking.adminNote ? `<div style="margin-top:1rem;padding:.875rem;background:var(--gray-50);border-radius:var(--radius);border-left:3px solid var(--primary);"><label class="form-label" style="font-size:.75rem;">Catatan Admin</label><p style="font-size:.9rem;color:var(--gray-700);">${booking.adminNote}</p></div>` : ""}
+              `}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    async function doAction(action) {
+      const note = document.getElementById("admin-note")?.value?.trim() || "";
+      const labels = { approved:"Approve", rejected:"Reject", completed:"Complete", cancelled:"Cancel" };
+      confirmModal(`Yakin ingin ${labels[action]} booking ini?`, async () => {
+        try {
+          await BookingsService.updateStatus(bookingId, action, note, adminProfile?.fullName || "Admin");
+          showToast(`Booking berhasil di-${labels[action]}.`, "success");
+          await loadDetail();
+        } catch (err) { showToast(err.message, "error"); }
+      }, `Ya, ${labels[action]}`);
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>

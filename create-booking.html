@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buat Booking — Roomora</title>
+  <link rel="stylesheet" href="./css/roomora.css">
+  <style>
+    .room-summary { background: var(--primary-light); border: 1px solid #c7d2fe; border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+    .room-summary h3 { color: var(--primary); font-weight: 700; margin-bottom: .25rem; }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <aside class="roomora-sidebar">
+    <div class="sidebar-logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Roo<span>mora</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="./dashboard.html">🏠 Dashboard</a>
+      <a href="./rooms.html">🏢 Cari Ruangan</a>
+      <a href="./my-bookings.html">📋 Booking Saya</a>
+      <a href="./profile.html">👤 Profil</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">U</div>
+        <div><div class="user-name" id="sidebar-name">Loading...</div><div class="user-role">User</div></div>
+      </div>
+      <button class="sidebar-logout" id="logout-btn">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <a class="back-link" href="./rooms.html">← Kembali ke Daftar Ruangan</a>
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Buat Booking</h1>
+        <p>Isi form di bawah untuk memesan ruangan</p>
+      </div>
+    </div>
+
+    <div style="max-width:640px;">
+      <div class="room-summary" id="room-summary">
+        <div class="roomora-loading" style="padding:.5rem;"><div class="roomora-spinner" style="width:24px;height:24px;border-width:2px;"></div></div>
+      </div>
+
+      <div class="card">
+        <form id="booking-form">
+          <div class="form-group">
+            <label class="form-label" for="bookingDate">Tanggal Booking</label>
+            <input class="form-control" type="date" id="bookingDate" required>
+          </div>
+          <div class="time-row">
+            <div class="form-group">
+              <label class="form-label" for="startTime">Jam Mulai</label>
+              <input class="form-control" type="time" id="startTime" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="endTime">Jam Selesai</label>
+              <input class="form-control" type="time" id="endTime" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="purpose">Keperluan / Tujuan Booking</label>
+            <input class="form-control" type="text" id="purpose" placeholder="Contoh: Rapat mingguan tim" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="participantCount">Jumlah Peserta</label>
+            <input class="form-control" type="number" id="participantCount" min="1" placeholder="Jumlah orang yang akan hadir" required>
+            <span class="form-hint" id="capacity-hint"></span>
+          </div>
+          <div style="display:flex;gap:.75rem;margin-top:1.5rem;">
+            <button class="btn btn-primary btn-lg" id="submit-btn" type="submit" style="flex:1;">Buat Booking</button>
+            <a href="./rooms.html" class="btn btn-outline btn-lg">Batal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="./firebase/firebase-config.js"></script>
+  <script src="./firebase/auth.js"></script>
+  <script src="./firebase/db.js"></script>
+  <script src="./js/utils.js"></script>
+  <script>
+    const roomId = getParam("roomId");
+    let currentRoom = null, currentUser = null, currentProfile = null;
+
+    // Set min date = today
+    document.getElementById("bookingDate").min = todayStr();
+
+    AuthService.requireAuth(async (user, profile) => {
+      if (!user.emailVerified) {
+        showToast("Kamu harus verifikasi email dulu.", "warning");
+        window.location.href = "./verify-email.html";
+        return;
+      }
+      currentUser = user; currentProfile = profile;
+      document.getElementById("sidebar-name").textContent = profile?.fullName || user.email;
+      document.getElementById("sidebar-avatar").textContent = (profile?.fullName || user.email)[0].toUpperCase();
+
+      // Load room
+      if (!roomId) { window.location.href = "./rooms.html"; return; }
+      try {
+        currentRoom = await RoomsService.getById(roomId);
+        if (!currentRoom || currentRoom.status !== "available") {
+          showToast("Ruangan tidak tersedia.", "error");
+          window.location.href = "./rooms.html";
+          return;
+        }
+        document.getElementById("room-summary").innerHTML = `
+          <h3>${currentRoom.name}</h3>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.375rem;">
+            <span class="text-sm" style="color:var(--primary);">📍 ${currentRoom.location || "-"}</span>
+            <span class="text-sm" style="color:var(--primary);">👥 Maks ${currentRoom.capacity} orang</span>
+          </div>`;
+        document.getElementById("capacity-hint").textContent = `Kapasitas ruangan: ${currentRoom.capacity} orang`;
+        document.getElementById("participantCount").max = currentRoom.capacity;
+      } catch {
+        showToast("Gagal memuat data ruangan.", "error");
+        window.location.href = "./rooms.html";
+      }
+    });
+
+    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors("booking-form");
+      const bookingDate      = document.getElementById("bookingDate").value;
+      const startTime        = document.getElementById("startTime").value;
+      const endTime          = document.getElementById("endTime").value;
+      const purpose          = document.getElementById("purpose").value.trim();
+      const participantCount = parseInt(document.getElementById("participantCount").value);
+      const btn              = document.getElementById("submit-btn");
+
+      // Validasi
+      let hasError = false;
+      if (bookingDate < todayStr()) { setError("bookingDate", "Tanggal tidak boleh di masa lalu."); hasError = true; }
+      if (endTime <= startTime) { setError("endTime", "Jam selesai harus lebih besar dari jam mulai."); hasError = true; }
+      if (participantCount > currentRoom.capacity) { setError("participantCount", `Melebihi kapasitas ruangan (maks ${currentRoom.capacity}).`); hasError = true; }
+      if (hasError) return;
+
+      btn.disabled = true; btn.textContent = "Memproses...";
+      try {
+        await BookingsService.create({
+          roomId: currentRoom.id,
+          roomName: currentRoom.name,
+          userId: currentUser.uid,
+          userName: currentProfile?.fullName || currentUser.email,
+          bookingDate, startTime, endTime, purpose, participantCount
+        });
+        showToast("Booking berhasil dibuat! Menunggu approval admin.", "success");
+        setTimeout(() => window.location.href = "./my-bookings.html", 1200);
+      } catch (err) {
+        showToast(err.message, "error");
+        btn.disabled = false; btn.textContent = "Buat Booking";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      confirmModal("Yakin ingin keluar?", () => AuthService.logout(), "Ya, Keluar");
+    });
+  </script>
+</body>
+</html>
