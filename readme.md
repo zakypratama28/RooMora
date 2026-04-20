@@ -6,7 +6,7 @@ Project ini menggunakan **Firebase Authentication**, **Firebase Realtime Databas
 
 ---
 
-## Instruksi untuk Agent / Antigravity
+
 **README.md ini adalah source of truth utama proyek.**  
 Baca file ini sampai selesai sebelum melakukan perubahan apa pun.
 
@@ -257,69 +257,6 @@ Gunakan node utama:
 ### Firebase Hosting
 Project harus siap deploy ke Firebase Hosting.
 
----
-
-## 9. Firebase Realtime Database Structure
-
-```json
-{
-  "users": {
-    "uid_001": {
-      "fullName": "Budi Santoso",
-      "email": "budi@mail.com",
-      "phone": "08123456789",
-      "company": "Cowork XYZ",
-      "role": "user",
-      "status": "active",
-      "isEmailVerified": true,
-      "createdAt": 1770000000000,
-      "updatedAt": 1770000000000
-    }
-  },
-  "rooms": {
-    "room_001": {
-      "name": "Meeting Room A",
-      "code": "MR-A",
-      "location": "Floor 2",
-      "capacity": 10,
-      "facilities": {
-        "projector": true,
-        "whiteboard": true,
-        "wifi": true,
-        "ac": true
-      },
-      "description": "Small meeting room for team discussion",
-      "imageUrl": "https://example.com/room-a.jpg",
-      "status": "available",
-      "createdBy": "uid_admin_001",
-      "createdAt": 1770000000000,
-      "updatedAt": 1770000000000
-    }
-  },
-  "bookings": {
-    "booking_001": {
-      "roomId": "room_001",
-      "roomName": "Meeting Room A",
-      "userId": "uid_001",
-      "userName": "Budi Santoso",
-      "bookingDate": "2026-04-25",
-      "startTime": "09:00",
-      "endTime": "11:00",
-      "purpose": "Client Meeting",
-      "participantCount": 8,
-      "status": "pending",
-      "adminNote": "",
-      "approvedBy": "",
-      "approvedAt": null,
-      "createdAt": 1770000000000,
-      "updatedAt": 1770000000000
-    }
-  }
-}
-```
-
----
-
 ## 10. Business Rules
 
 - hanya user dengan email terverifikasi yang boleh booking,
@@ -341,33 +278,3 @@ Project harus siap deploy ke Firebase Hosting.
 
 Gunakan struktur yang rapi dan mudah dikembangkan.
 
-### Struktur target minimum
-
-```
-index.html
-login.html
-register.html
-verify-email.html
-forgot-password.html
-rooms.html
-room-detail.html
-dashboard.html
-create-booking.html
-my-bookings.html
-booking-detail.html
-profile.html
-admin-dashboard.html
-admin-rooms.html
-admin-room-form.html
-admin-bookings.html
-admin-booking-detail.html
-admin-users.html
-admin-user-detail.html
-```
-
-### Catatan
-
-Jika project saat ini masih memakai `signin.html` dan `signup.html`, maka boleh:
-
-- rename menjadi `login.html` dan `register.html`, atau
-- tetap gunakan nama lama, tetapi pastikan konsisten di seluruh project.
