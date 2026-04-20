@@ -6,36 +6,6 @@ Project ini menggunakan **Firebase Authentication**, **Firebase Realtime Databas
 
 ---
 
-
-**README.md ini adalah source of truth utama proyek.**  
-Baca file ini sampai selesai sebelum melakukan perubahan apa pun.
-
-Setelah membaca README ini:
-1. pahami tujuan proyek,
-2. pahami struktur halaman,
-3. pahami requirement Firebase,
-4. pahami 12 CRUD yang wajib,
-5. eksekusi implementasi secara bertahap sesuai urutan fase,
-6. buat perubahan yang rapi, modular, dan mudah dikembangkan.
-
-### Aturan kerja
-- prioritaskan fitur inti lebih dulu,
-- gunakan komponen reusable,
-- pertahankan struktur project tetap bersih,
-- tulis kode yang mudah dibaca,
-- jangan membuat fitur di luar scope inti sebelum fitur wajib selesai,
-- jangan menghapus asset template lama kecuali benar-benar tidak dipakai,
-- fokus pada hasil yang bisa dijalankan,
-- jika Firebase config belum tersedia, tetap siapkan struktur integrasi, service, placeholder, dan instruksi setup yang jelas.
-
-### Setelah menyelesaikan setiap fase
-- ringkas perubahan,
-- sebutkan file yang dibuat/diubah,
-- jelaskan hasil yang sudah jadi,
-- jelaskan langkah berikutnya.
-
----
-
 ## 1. Project Overview
 
 Roomora adalah website reservasi ruangan online untuk:
@@ -56,8 +26,6 @@ Roomora adalah website reservasi ruangan online untuk:
 - admin dapat mengelola user,
 - seluruh CRUD terkoneksi ke Firebase Realtime Database,
 - authentication menggunakan Firebase Authentication,
-- project siap untuk deploy ke Firebase Hosting,
-- semua source code siap diupload ke GitHub.
 
 ---
 
@@ -254,8 +222,6 @@ Gunakan node utama:
 - `rooms`
 - `bookings`
 
-### Firebase Hosting
-Project harus siap deploy ke Firebase Hosting.
 
 ## 10. Business Rules
 
@@ -271,10 +237,4 @@ Project harus siap deploy ke Firebase Hosting.
 - hanya admin yang boleh update role/status user,
 - room tidak boleh dihapus jika masih memiliki booking aktif,
 - booking yang sudah `completed` sebaiknya tetap disimpan sebagai histori.
-
----
-
-## 11. Suggested File Structure
-
-Gunakan struktur yang rapi dan mudah dikembangkan.
 
